@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pricing — Clean Recipe</title>
+<style>
+:root { --accent: #c45c26; --bg: #faf8f5; --card: #fff; --text: #1a1a1a; --muted: #5c5c5c; }
+body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg); margin: 0; color: var(--text); }
+.container { max-width: 700px; margin: 60px auto; padding: 0 24px; }
+.card { background: var(--card); border-radius: 16px; padding: 40px; text-align: center; box-shadow: 0 2px 12px rgba(0,0,0,0.05); }
+.price { font-size: 3rem; font-weight: 700; margin: 10px 0; }
+.btn { background: var(--accent); color: white; border: none; padding: 16px 32px; border-radius: 12px; font-size: 1.1rem; font-weight: 600; cursor: pointer; }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+ul { text-align: left; max-width: 320px; margin: 24px auto; }
+li { margin: 8px 0; }
+.note { color: var(--muted); font-size: 0.9rem; margin-top: 24px; }
+a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card">
+    <h1>Lifetime Unlock</h1>
+    <div class="price">$9</div>
+    <p>One payment. Use Clean Recipe forever.</p>
+    <ul>
+      <li>Unlimited saved recipes</li>
+      <li>Meal planning</li>
+      <li>Cost per meal tracking</li>
+      <li>Star ratings & categories</li>
+      <li>No recurring fees</li>
+    </ul>
+    {% if stripe_available %}
+    <button class="btn" id="checkout-btn" onclick="startCheckout()">Unlock for $9</button>
+    {% else %}
+    <button class="btn" disabled>Stripe not configured yet</button>
+    <p class="note">Add your Stripe keys to a <code>.env</code> file to enable payments.<br>
+    See the README for setup instructions.</p>
+    {% endif %}
+    <p class="note"><a href="/app">← Back to the free app</a></p>
+  </div>
+</div>
+
+{% if stripe_available %}
+<script src="https://js.stripe.com/v3/"></script>
+<script>
+async function startCheckout() {
+  const btn = document.getElementById('checkout-btn');
+  btn.disabled = true;
+  btn.textContent = 'Redirecting…';
+  try {
+    const res = await fetch('/api/create-checkout-session', { method: 'POST' });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    const stripe = Stripe('{{ stripe_publishable_key|default("") }}');
+    await stripe.redirectToCheckout({ sessionId: data.id });
+  } catch (e) {
+    alert('Checkout failed: ' + e.message);
+    btn.disabled = false;
+    btn.textContent = 'Unlock for $9';
+  }
+}
+</script>
+{% endif %}
+</body>
+</html>

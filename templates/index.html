@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#c45c26">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Clean Recipe</title>
+<link rel="manifest" href="/static/manifest.json">
+<link rel="apple-touch-icon" href="/static/icon-192.png">
+<style>
+:root {
+  --bg: #faf8f5;
+  --card: #ffffff;
+  --text: #1a1a1a;
+  --muted: #6b6b6b;
+  --accent: #c45c26;
+  --accent-light: #f8ebe3;
+  --border: #e8e4de;
+  --success: #2d6a4f;
+  --radius: 14px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  margin: 0;
+  padding: 0 0 80px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.header {
+  background: var(--card);
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.header h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 650;
+}
+.header p { margin: 2px 0 0; color: var(--muted); font-size: 0.85rem; }
+.tabs {
+  display: flex;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 64px;
+  z-index: 9;
+}
+.tab {
+  flex: 1;
+  padding: 14px 8px;
+  text-align: center;
+  background: none;
+  border: none;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+}
+.tab.active {
+  color: var(--accent);
+  border-bottom: 2px solid var(--accent);
+}
+.container { padding: 16px; max-width: 600px; margin: 0 auto; }
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-bottom: 14px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+.input-row { display: flex; gap: 8px; margin-bottom: 12px; }
+input, select, textarea {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 1rem;
+  background: var(--card);
+  font-family: inherit;
+}
+textarea { min-height: 120px; resize: vertical; }
+button {
+  background: var(--accent);
+  color: white;
+  border: none;
+  padding: 14px 18px;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+button.secondary {
+  background: var(--accent-light);
+  color: var(--accent);
+}
+button.small { padding: 8px 12px; font-size: 0.85rem; }
+.recipe-card { cursor: pointer; }
+.recipe-card h3 { margin: 0 0 6px; font-size: 1.1rem; }
+.meta { color: var(--muted); font-size: 0.8rem; display: flex; gap: 12px; flex-wrap: wrap; }
+.stars { color: #f4a261; letter-spacing: 1px; }
+.badge {
+  display: inline-block;
+  background: var(--accent-light);
+  color: var(--accent);
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--card);
+  border-top: 1px solid var(--border);
+  display: flex;
+  padding: 8px 0 env(safe-area-inset-bottom);
+  z-index: 20;
+}
+.nav-btn {
+  flex: 1;
+  background: none;
+  border: none;
+  padding: 8px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.nav-btn.active { color: var(--accent); }
+.nav-btn span { font-size: 1.3rem; }
+.hidden { display: none; }
+.cost-input { display: flex; align-items: center; gap: 8px; }
+.cost-input input { width: 100px; }
+.meal-plan-day {
+  background: var(--card);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+.meal-plan-day h4 { margin: 0 0 8px; font-size: 0.95rem; }
+@media (min-width: 700px) {
+  .container { max-width: 800px; }
+  .bottom-nav { max-width: 600px; left: 50%; transform: translateX(-50%); border-radius: 16px 16px 0 0; }
+}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>Clean Recipe</h1>
+  <p>No ads. No stories. Just the recipe.</p>
+</div>
+
+<div class="tabs">
+  <button class="tab active" data-tab="import">Import</button>
+  <button class="tab" data-tab="library">Library</button>
+  <button class="tab" data-tab="plan">Meal Plan</button>
+</div>
+
+<div id="import" class="container tab-content">
+  <div class="card">
+    <div class="input-row">
+      <input type="url" id="url" placeholder="Paste recipe URL...">
+      <button onclick="scrape()">Import</button>
+    </div>
+    <select id="category">
+      {% for cat in categories %}
+      <option value="{{ cat }}">{{ cat }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div id="preview" class="card hidden"></div>
+</div>
+
+<div id="library" class="container tab-content hidden">
+  <div id="recipe-list"></div>
+</div>
+
+<div id="plan" class="container tab-content hidden">
+  <div class="card">
+    <h3 style="margin-top:0">This Week</h3>
+    <div id="meal-plan"></div>
+    <button onclick="saveMealPlan()" style="width:100%; margin-top:10px;">Save Meal Plan</button>
+  </div>
+</div>
+
+<div class="bottom-nav">
+  <button class="nav-btn active" data-tab="import"><span>＋</span>Import</button>
+  <button class="nav-btn" data-tab="library"><span>☰</span>Library</button>
+  <button class="nav-btn" data-tab="plan"><span>📅</span>Plan</button>
+</div>
+
+<script>
+let recipes = [];
+let mealPlan = JSON.parse(localStorage.getItem('mealPlan') || '{}');
+
+async function scrape() {
+  const url = document.getElementById('url').value.trim();
+  const category = document.getElementById('category').value;
+  if (!url) return alert('Enter a URL');
+  
+  const btn = event.target;
+  btn.disabled = true;
+  btn.textContent = 'Importing...';
+  
+  try {
+    const res = await fetch('/api/scrape', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({url, category})
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    showPreview(data);
+  } catch (e) {
+    alert('Import failed: ' + e.message + '\n\nTry a different recipe site or paste text manually.');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Import';
+  }
+}
+
+function showPreview(recipe) {
+  const preview = document.getElementById('preview');
+  preview.classList.remove('hidden');
+  preview.innerHTML = `
+    <h3>${recipe.title}</h3>
+    <div class="meta">
+      <span class="badge">${recipe.category}</span>
+      ${recipe.servings ? `<span>${recipe.servings}</span>` : ''}
+      ${recipe.time ? `<span>${recipe.time} min</span>` : ''}
+    </div>
+    <div style="margin:12px 0">
+      <strong>Cost per meal:</strong>
+      <div class="cost-input">
+        $<input type="number" id="cost" step="0.01" min="0" value="${recipe.cost || ''}" placeholder="0.00">
+      </div>
+    </div>
+    <div style="margin:12px 0">
+      <strong>Your rating:</strong>
+      <div id="stars" style="font-size:1.5rem; cursor:pointer;">☆☆☆☆☆</div>
+    </div>
+    <button onclick="saveRecipe(${JSON.stringify(recipe).replace(/"/g, '"')})" style="width:100%">Save to Library</button>
+  `;
+  
+  // Star rating
+  const stars = document.getElementById('stars');
+  let rating = 0;
+  stars.onclick = (e) => {
+    const rect = stars.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    rating = Math.ceil((x / rect.width) * 5);
+    stars.textContent = '★'.repeat(rating) + '☆'.repeat(5 - rating);
+  };
+  window.currentRating = () => rating;
+}
+
+async function saveRecipe(recipe) {
+  recipe.cost = parseFloat(document.getElementById('cost')?.value || 0);
+  recipe.rating = window.currentRating ? window.currentRating() : 0;
+  
+  const res = await fetch('/api/recipes', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(recipe)
+  });
+  if (res.ok) {
+    alert('Saved!');
+    document.getElementById('preview').classList.add('hidden');
+    document.getElementById('url').value = '';
+    loadLibrary();
+  }
+}
+
+async function loadLibrary() {
+  const res = await fetch('/api/recipes');
+  recipes = await res.json();
+  const list = document.getElementById('recipe-list');
+  if (!recipes.length) {
+    list.innerHTML = '<div class="card" style="text-align:center;color:var(--muted)">No recipes yet. Import one!</div>';
+    return;
+  }
+  list.innerHTML = recipes.map(r => `
+    <div class="card recipe-card" onclick="viewRecipe('${r.id}')">
+      <h3>${r.title}</h3>
+      <div class="meta">
+        <span class="badge">${r.category || 'Other'}</span>
+        <span class="stars">${'★'.repeat(r.rating || 0)}${'☆'.repeat(5 - (r.rating || 0))}</span>
+        ${r.cost ? `<span>$${parseFloat(r.cost).toFixed(2)}/meal</span>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+function viewRecipe(id) {
+  const r = recipes.find(x => x.id === id);
+  if (!r) return;
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
+  document.getElementById('import').classList.remove('hidden');
+  showPreview(r);
+  // Switch tab highlight
+  document.querySelectorAll('.tab, .nav-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('[data-tab="import"]').classList.add('active');
+}
+
+function renderMealPlan() {
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const container = document.getElementById('meal-plan');
+  container.innerHTML = days.map(day => `
+    <div class="meal-plan-day">
+      <h4>${day}</h4>
+      <select onchange="updateMealPlan('${day}', this.value)">
+        <option value="">— Select recipe —</option>
+        ${recipes.map(r => `<option value="${r.id}" ${mealPlan[day] === r.id ? 'selected' : ''}>${r.title}</option>`).join('')}
+      </select>
+    </div>
+  `).join('');
+}
+
+function updateMealPlan(day, recipeId) {
+  if (recipeId) mealPlan[day] = recipeId;
+  else delete mealPlan[day];
+}
+
+function saveMealPlan() {
+  localStorage.setItem('mealPlan', JSON.stringify(mealPlan));
+  alert('Meal plan saved!');
+}
+
+// Tab switching
+document.querySelectorAll('.tab, .nav-btn').forEach(btn => {
+  btn.onclick = () => {
+    const tab = btn.dataset.tab;
+    document.querySelectorAll('.tab, .nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll(`[data-tab="${tab}"]`).forEach(b => b.classList.add('active'));
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
+    document.getElementById(tab).classList.remove('hidden');
+    if (tab === 'library') loadLibrary();
+    if (tab === 'plan') { loadLibrary().then(renderMealPlan); }
+  };
+});
+
+// Load on start
+loadLibrary();
+
+// PWA install prompt
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/static/sw.js');
+}
+</script>
+</body>
+</html>

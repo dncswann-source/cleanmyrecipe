@@ -1,0 +1,5 @@
+flask
+recipe-scrapers
+stripe
+python-dotenv
+gunicorn
