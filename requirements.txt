@@ -1,6 +1,6 @@
 flask
-recipe-scrapers
+recipe-scrapers>=14.0.0
 stripe
 python-dotenv
 gunicorn
-recipe-scrapers>=14.0.0
+
