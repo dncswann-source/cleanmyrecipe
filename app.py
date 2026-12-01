@@ -66,7 +66,7 @@ def scrape_recipe():
     if not url:
         return jsonify({'error': 'No URL provided'}), 400
     try:
-        scraper = scrape_me(url, wild_mode=True)
+        scraper = scrape_me(url)
         recipe = {
             'id': str(uuid.uuid4()),
             'title': scraper.title() or 'Untitled Recipe',
